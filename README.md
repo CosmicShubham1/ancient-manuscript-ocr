@@ -1,178 +1,68 @@
-# Cell: Create Professional README
-readme_content = """# 🔤 Ancient Manuscript OCR System
+# Manuscript Script Classifier (Tamil vs Sanskrit)
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-red.svg)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
+A PyTorch CNN + BiLSTM model that looks at a manuscript word image and identifies whether it is **Tamil** or **Sanskrit**.
 
-State-of-the-art OCR system for ancient manuscripts using CRNN (Convolutional Recurrent Neural Network) architecture.
+> **Correction:** earlier versions of this README called this project an OCR system. It does not transcribe text. The training labels are the two dataset categories (`tamil_words`, `sanskrit_words`), and the model outputs one of those names. The repository name, the model card and the CER/WER plots still use the earlier OCR wording.
 
-## 🎯 Key Achievements
+## Result
 
-- **98.49%** Character Recognition Accuracy
-- **0.61%** Character Error Rate (CER)
-- **1.51%** Word Error Rate (WER)
-- **6.44ms** Average Inference Time
-- **10.8M** Parameters
+About **98.5 %** of evaluated images get exactly the right label (98.49 % in the [model card](MODEL_CARD.md)).
 
-## 📊 Dataset
+![Sample predictions](plots/sample_predictions.png)
 
-Trained on **246,658 ancient manuscript images** across multiple languages/scripts from the [Manuscripts Language Classification Dataset](https://www.kaggle.com/datasets/adityamukati/manuscripts-language-classification).
+The CER and WER values in the plots compare the predicted *category name* with the true one. They do not measure how well text is read.
 
-## 🏗️ Architecture
+## Data
 
-**CRNN (Convolutional Recurrent Neural Network)**
-- **CNN Backbone**: Feature extraction from manuscript images
-- **BiLSTM**: Sequential modeling of character sequences
-- **CTC Loss**: Connectionist Temporal Classification for alignment-free training
-```
-Input Image (H×W×3)
-    ↓
-CNN Feature Extractor
-    ↓
-Sequence Modeling (BiLSTM)
-    ↓
-CTC Decoder
-    ↓
-Text Output
-```
+246,658 word images from the public [Manuscripts Language Classification](https://www.kaggle.com/datasets/adityamukati/manuscripts-language-classification) dataset (AncientScriptNet) by Aditya Mukati and team:
 
-## 🚀 Quick Start
+| Category | Images |
+|---|---|
+| `sanskrit_words` | 120,397 |
+| `tamil_words` | 126,261 |
 
-### Installation
+## Model
+
+| | |
+|---|---|
+| Input | Grayscale image, 64 × 256 |
+| Features | 6 convolution layers with max pooling |
+| Sequence model | 2-layer bidirectional LSTM, hidden size 256 |
+| Output | CTC decoding that spells out the category name |
+| Parameters | 10,808,591 |
+| Training | Adam, learning rate 0.001, 12 epochs (best: epoch 9) |
+| Inference time | 6.44 ms per image |
+
+The CTC setup comes from the original OCR design. For two classes, a plain CNN with a softmax output would be simpler and is the natural baseline to compare with.
+
+![Training history](plots/training_history.png)
+
+## Use it
+
+The weights and `inference.py` are on [Hugging Face](https://huggingface.co/cosmicshubham/ancient-manuscript-ocr).
+
 ```bash
-git clone https://github.com/CosmicShubham1/ancient-manuscript-ocr.git
-cd ancient-manuscript-ocr
-pip install -r requirements.txt
+pip install torch torchvision pillow huggingface_hub
+hf download cosmicshubham/ancient-manuscript-ocr best_model.pth inference.py --local-dir .
 ```
 
-### Download Pre-trained Model
-
-Due to GitHub's file size limits, download the trained model from:
-- [Google Drive Link](#) *(https://drive.google.com/drive/folders/1edvZkuQeMQ4epLJVml5yI86IE9KOI2gz?usp=sharing)*
-
-
-Place the model file in the `models/` directory.
-
-### Inference
 ```python
-from inference import ManuscriptOCR
+from inference import load_model, recognize_text
 
-# Initialize OCR
-ocr = ManuscriptOCR(model_path='models/best_model.pth')
-
-# Predict on image
-text = ocr.predict('path/to/manuscript.jpg')
-print(f"Recognized Text: {text}")
+model, idx_to_char = load_model("best_model.pth")
+print(recognize_text("word.jpg", model, idx_to_char))  # "tamil_words" or "sanskrit_words"
 ```
 
-## 📈 Performance Metrics
+## Limitations
 
-| Metric | Train | Validation | Test |
-|--------|-------|------------|------|
-| Loss | 0.0234 | 0.0187 | 0.0165 |
-| CER (%) | 0.58 | 0.61 | 0.61 |
-| WER (%) | 1.42 | 1.51 | 1.49 |
-| Accuracy (%) | 98.51 | 98.49 | 98.52 |
+- It knows two categories only and will give a meaningless answer for any other script.
+- The training code and the train/test split are not in this repository. If words from the same book are in both parts, the accuracy on unseen books could be lower.
+- The words come from scanned books in the Digital Library of India, so results on other kinds of manuscripts are unknown.
 
-### Sample Predictions
+## License
 
-![Sample Predictions](plots/sample_predictions.png)
+Code: MIT, see [LICENSE](LICENSE).
 
-### Training History
+## Author
 
-![Training History](plots/training_history.png)
-
-## 🛠️ Technical Details
-
-### Model Configuration
-```python
-{
-    "cnn_channels": [64, 128, 256, 256, 512, 512, 512],
-    "rnn_hidden": 256,
-    "rnn_layers": 2,
-    "dropout": 0.2,
-    "batch_size": 64,
-    "learning_rate": 0.001
-}
-```
-
-### Training Setup
-- **Optimizer**: Adam
-- **Scheduler**: ReduceLROnPlateau
-- **Data Augmentation**: Random rotation, brightness, contrast
-- **Early Stopping**: Patience 5 epochs
-- **Hardware**: Tesla T4 GPU (Google Colab)
-
-## 📁 Project Structure
-```
-ancient-manuscript-ocr/
-├── inference.py              # Inference script
-├── MODEL_CARD.md            # Detailed model documentation
-├── requirements.txt         # Python dependencies
-├── logs/                    # Training logs and metrics
-│   ├── training_history.json
-│   ├── test_results.json
-│   └── category_metrics.json
-├── plots/                   # Visualizations
-│   ├── training_history.png
-│   ├── sample_predictions.png
-│   └── category_performance.png
-└── models/                  # Model checkpoints (not included)
-    └── best_model.pth       # Download separately
-```
-
-## 🔬 Evaluation
-
-Comprehensive evaluation across different manuscript categories:
-
-![Category Performance](plots/category_performance.png)
-
-See [MODEL_CARD.md](MODEL_CARD.md) for detailed evaluation metrics.
-
-## 📝 Citation
-
-If you use this work, please cite:
-```bibtex
-@misc{manuscript-ocr-2026,
-  author = {Shubham Kumar},
-  title = {Ancient Manuscript OCR using CRNN},
-  year = {2026},
-  publisher = {GitHub},
-  url = {https://github.com/CosmicShubham1/ancient-manuscript-ocr}
-}
-```
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Dataset: [Manuscripts Language Classification](https://www.kaggle.com/datasets/adityamukati/manuscripts-language-classification)
-- Framework: PyTorch
-- Metrics: TorchMetrics
-- Experiment Tracking: Weights & Biases
-
-## 📧 Contact
-
-**Shubham Kumar**
-- GitHub: [@CosmicShubham1](https://github.com/CosmicShubham1)
-- LinkedIn: [Shubham Kumar](https://www.linkedin.com/in/cosmicshubham)
-
----
-
-⭐ Star this repo if you find it helpful!
-"""
-
-with open('README.md', 'w') as f:
-    f.write(readme_content)
-
-print("✅ README.md created!")
-
-# Add, commit and push
-!git add README.md
-!git commit -m "Add comprehensive README with project documentation"
-!git push origin main
-
-print("\n✅ README pushed to GitHub!")
+Shubham Kumar ([@CosmicShubham1](https://github.com/CosmicShubham1))
