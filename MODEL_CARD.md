@@ -1,78 +1,51 @@
-# Ancient Manuscript Document Digitizer
+# Model card: Manuscript Script Classifier (Tamil vs Sanskrit)
 
-## Model Description
-A CRNN (Convolutional Recurrent Neural Network) model for recognizing text in ancient manuscripts.
+## Description
 
-**Architecture**: CNN Feature Extractor + Bidirectional LSTM + CTC Loss  
-**Framework**: PyTorch  
-**Task**: Optical Character Recognition (OCR)
+A CNN + BiLSTM model with CTC decoding, written in PyTorch. It takes a manuscript word image and outputs its category: `tamil_words` or `sanskrit_words`.
 
-## Performance Metrics
-- **Character Error Rate (CER)**: 0.61%
-- **Word Error Rate (WER)**: 1.51%
-- **Exact Match Accuracy**: 98.49%
-- **Inference Time**: 6.44ms per image
-- **Throughput**: 155.39 images/second
+It does **not** transcribe text. Earlier versions of this card described it as OCR, which was incorrect.
 
-## Model Details
-- **Parameters**: 10,808,591
-- **Input Size**: 64 x 256 (H x W)
-- **Vocabulary Size**: 15 characters
-- **Training Dataset**: AncientScriptNet (246,658 images)
+## Performance
+
+- **Accuracy (exact label match):** 98.49%
+- **Inference time:** 6.44 ms per image (155.39 images per second)
+
+The earlier card also listed a CER of 0.61% and a WER of 1.51%. Those compare the predicted category name with the true one, so they do not measure text recognition.
+
+## Model details
+
+- **Parameters:** 10,808,591
+- **Input:** grayscale image, 64 x 256 (H x W)
+- **Output vocabulary:** 15 tokens: blank, unknown, underscore and the 12 letters needed to spell the two category names
+- **Dataset:** [AncientScriptNet](https://www.kaggle.com/datasets/adityamukati/manuscripts-language-classification), 246,658 word images (120,397 Sanskrit, 126,261 Tamil)
 
 ## Training
-- **Epochs**: 12
-- **Best Epoch**: 9
-- **Optimizer**: Adam (lr=0.001)
-- **Loss Function**: CTC Loss
-- **Early Stopping**: Yes (patience=7)
+
+- **Epochs:** 12 (best: epoch 9)
+- **Optimizer:** Adam, learning rate 0.001
+- **Loss:** CTC
+
+## Limitations
+
+- Only two categories. Any other script gives a meaningless answer.
+- The training code and the train/test split are not in this repository. If words from the same book are in both parts, accuracy on unseen books could be lower.
 
 ## Usage
-```python
-import torch
-from PIL import Image
-import torchvision.transforms as T
 
-# Load model
-checkpoint = torch.load('best_model.pth')
-model.load_state_dict(checkpoint['model_state_dict'])
-model.eval()
-
-# Prepare image
-transform = T.Compose([
-    T.Resize((64, 256)),
-    T.ToTensor(),
-    T.Normalize(mean=[0.5], std=[0.5])
-])
-
-image = Image.open('manuscript.jpg').convert('L')
-image = transform(image).unsqueeze(0)
-
-# Inference
-with torch.no_grad():
-    output = model(image)
-    prediction = ctc_decode(output, idx_to_char)[0]
-
-print(f"Recognized text: {prediction}")
-```
-
-## Files
-- `best_model.pth`: Best model checkpoint
-- `final_model_complete.pth`: Complete model with all metadata
-- `training_history.json`: Training metrics over epochs
-- `test_results.json`: Final test set evaluation
-- `category_metrics.json`: Per-category performance
+The weights and `inference.py` are on [Hugging Face](https://huggingface.co/cosmicshubham/ancient-manuscript-ocr). See the [README](README.md) for a working example.
 
 ## Citation
-```
-@misc{ancient-manuscript-ocr,
-  title={Ancient Manuscript Document Digitizer},
+
+```bibtex
+@misc{manuscript-script-classifier-2026,
+  title={Manuscript Script Classifier (Tamil vs Sanskrit)},
   author={Shubham Kumar},
   year={2026},
-  note={CRNN model for OCR on ancient manuscripts}
+  url={https://github.com/CosmicShubham1/ancient-manuscript-ocr}
 }
 ```
 
 ## Contact
-Shubham Kumar] - [shubham24101@iiitnr.edu.in]  
-Project Link: [https://github.com/CosmicShubham1/ancient-manuscript-ocr]
+
+Shubham Kumar, shubham24101@iiitnr.edu.in
