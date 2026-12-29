@@ -2,7 +2,7 @@
 
 A PyTorch CNN + BiLSTM model that looks at a manuscript word image and identifies whether it is **Tamil** or **Sanskrit**.
 
-> **Correction:** earlier versions of this README called this project an OCR system. It does not transcribe text. The training labels are the two dataset categories (`tamil_words`, `sanskrit_words`), and the model outputs one of those names. The repository name, the model card and the CER/WER plots still use the earlier OCR wording.
+> **Correction:** earlier versions of this README called this project an OCR system. It does not transcribe text. The training labels are the two dataset categories (`tamil_words`, `sanskrit_words`), and the model outputs one of those names. The repository name and the CER/WER plots still use the earlier OCR wording.
 
 ## Result
 
